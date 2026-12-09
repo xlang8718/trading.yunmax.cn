@@ -1,0 +1,59 @@
+---
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { siteConfig } from '../config/site';
+import { withBase } from '../utils/url';
+import {
+  getDictionary,
+  htmlLang,
+  ogLocale,
+  switchLocalePath,
+  type Locale,
+} from '../i18n/utils';
+
+interface Props {
+  lang: Locale;
+  title?: string;
+  description?: string;
+}
+
+const { lang, title, description } = Astro.props;
+const t = getDictionary(lang);
+
+const pageTitle = title ?? `${siteConfig.name} | ${t.meta.tagline}`;
+const pageDescription = description ?? t.meta.description;
+
+const origin = Astro.site ?? siteConfig.url;
+const canonical = new URL(Astro.url.pathname, origin).href;
+const enAlternate = new URL(switchLocalePath(Astro.url.pathname, 'en'), origin).href;
+const zhAlternate = new URL(switchLocalePath(Astro.url.pathname, 'zh'), origin).href;
+---
+
+<!doctype html>
+<html lang={htmlLang(lang)}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={pageDescription} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href={withBase('favicon.svg')} />
+
+    <!-- 告诉搜索引擎两种语言版本，x-default 指向英文 -->
+    <link rel="alternate" hreflang="en" href={enAlternate} />
+    <link rel="alternate" hreflang="zh-CN" href={zhAlternate} />
+    <link rel="alternate" hreflang="x-default" href={enAlternate} />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content={ogLocale(lang)} />
+    <meta property="og:site_name" content={siteConfig.name} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={pageDescription} />
+  </head>
+  <body class="flex min-h-screen flex-col">
+    <Header lang={lang} />
+    <main id="content" class="flex-1"><slot /></main>
+    <Footer lang={lang} />
+  </body>
+</html>
